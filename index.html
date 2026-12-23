@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>PrépaCards PC — Atelier Nocturne</title>
+
+  <!-- Réglages PWA / iPhone & iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PrépaCards PC" />
+  <meta name="theme-color" content="#10151d" />
+
+  <!-- Polices style Ghibli nocturne / Lofi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            night: '#0e131b',
+            forest: '#161f26',
+            panel: '#1a232d',
+            panelLight: '#212d39',
+            borderGlow: '#2e3e4d',
+            lantern: '#e8a855',
+            lanternSoft: 'rgba(232, 168, 85, 0.16)',
+            moss: '#7ca982',
+            mossSoft: 'rgba(124, 169, 130, 0.16)',
+            spirit: '#7aa7c7',
+            spiritSoft: 'rgba(122, 167, 199, 0.16)',
+            ember: '#d97a66',
+            emberSoft: 'rgba(217, 122, 102, 0.16)',
+            soot: '#9aa7b4',
+            moon: '#ede7d9',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+    body {
+      background-color: #0e131b;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(122, 167, 199, 0.12), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(232, 168, 85, 0.08), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(124, 169, 130, 0.09), transparent 45%);
+      color: #ede7d9;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(84px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav { padding-bottom: var(--safe-bottom); }
+
+    /* Effet relief (neumorphic / Ghibli nocturne) */
+    .relief-card {
+      background: linear-gradient(145deg, #1f2a36, #161e26);
+      border: 1px solid #2b3a49;
+      box-shadow:
+        0 10px 24px -8px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.28);
+    }
+    .relief-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .relief-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(232, 168, 85, 0.45);
+      box-shadow:
+        0 14px 28px -8px rgba(0, 0, 0, 0.65),
+        0 0 18px -6px rgba(232, 168, 85, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+    .relief-btn {
+      background: linear-gradient(180deg, #273544, #1b2530);
+      border: 1px solid #354759;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .relief-btn:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .perspective { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .katex { color: #f5efe0; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- En-tête nocturne -->
+  <header class="sticky top-0 z-30 bg-[#0e131b]/88 backdrop-blur-md border-b border-borderGlow/70 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Icône lanterne Ghibli -->
+        <div class="w-10 h-10 rounded-2xl relief-card flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-lantern drop-shadow-[0_0_6px_rgba(232,168,85,0.65)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6M10 3v3M14 3v3"/>
+            <rect x="6" y="6" width="12" height="13" rx="5"/>
+            <circle cx="12" cy="12.5" r="2.2" fill="currentColor"/>
+            <path d="M9 21h6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg font-bold tracking-tight text-moon leading-tight">PrépaCards PC</h1>
+          <p class="text-[11px] font-semibold text-soot">Atelier nocturne • Paquets & Dossiers</p>
+        </div>
+      </div>
+
+      <!-- Navigation Desktop -->
+      <nav class="hidden md:flex items-center gap-1 bg-panel border border-borderGlow rounded-full p-1">
+        <button onclick="showView('dashboard')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="dashboard">Paquets</button>
+        <button onclick="showView('review')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="review">Réviser</button>
+        <button onclick="showView('create')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="create">Créer</button>
+        <button onclick="showView('library')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="library">Cours PDF & Photos</button>
+        <button onclick="showView('sync')" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition" data-view="sync">Sync</button>
+      </nav>
+
+      <span id="due-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-lanternSoft text-lantern border border-lantern/30 shrink-0">
+        0 à revoir
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- VUE : TABLEAU DE BORD / MATIÈRES & DOSSIERS -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <!-- Bannière nocturne -->
+      <div class="relief-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-widest text-lantern">Forêt d'étude • Filière PC</p>
+            <h2 class="font-serif text-2xl font-bold text-moon">Révise par matière ou par dossier.</h2>
+            <p class="text-sm text-soot max-w-lg">Crée tes propres matières et sous-dossiers (ex. <span class="text-moon font-semibold">Informatique → Python / SQL</span>), épingle tes cartes avec des stickers et garde un lien direct vers tes cours PDF.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="openAddSubjectModal()" class="relief-btn px-4 py-2.5 rounded-2xl text-moon font-bold text-xs transition">+ Matière</button>
+            <button onclick="openSubjectReview('ALL', 'ALL')" class="px-5 py-2.5 rounded-2xl bg-lantern hover:bg-[#f0b465] text-night font-extrabold text-sm shadow-lg shadow-lantern/20 active:scale-95 transition">
+              Tout réviser
+            </button>
+          </div>
+        </div>
+        <!-- Décor lune & colline Ghibli -->
+        <svg class="hidden sm:block absolute -right-4 -bottom-4 w-44 h-44 text-lantern/10 pointer-events-none" viewBox="0 0 120 120" fill="currentColor">
+          <circle cx="88" cy="28" r="16"/>
+          <path d="M0,120 Q35,65 75,85 T120,70 L120,120 Z" class="text-spirit/10"/>
+        </svg>
+      </div>
+
+      <!-- Statistiques -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="relief-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-soot">Total cartes</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-moon" id="stat-total">0</div>
+        </div>
+        <div class="relief-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-soot">À revoir</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-lantern" id="stat-due">0</div>
+        </div>
+        <div class="relief-card rounded-2xl p-4 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-soot">Épinglées</div>
+          <div class="font-serif text-2xl font-bold mt-0.5 text-moss" id="stat-pinned">0</div>
+        </div>
+      </div>
+
+      <!-- Liste des matières -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif text-lg font-bold text-moon">Mes matières</h3>
+          <button onclick="openAddFolderModal()" class="text-xs font-bold text-lantern hover:underline">+ Créer un dossier dans une matière</button>
+        </div>
+        <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Détail des dossiers d'une matière sélectionnée -->
+      <div id="subject-folders-panel" class="hidden relief-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-spirit">Matière sélectionnée</p>
+            <h3 id="selected-subject-title" class="font-serif text-xl font-bold text-moon"></h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddFolderModal(selectedSubject)" class="relief-btn px-3 py-1.5 rounded-xl text-xs font-bold text-moon">+ Dossier</button>
+            <button onclick="openSubjectReview(selectedSubject, 'ALL')" class="px-3.5 py-1.5 rounded-xl bg-moss text-night text-xs font-extrabold">Réviser toute la matière</button>
+            <button onclick="closeSubjectPanel()" class="text-soot hover:text-moon text-xs font-bold px-2">Fermer</button>
+          </div>
+        </div>
+        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- VUE : RÉVISION -->
+    <section id="view-review" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <select id="review-subject-filter" onchange="onReviewSubjectChange()" class="bg-panel border border-borderGlow rounded-2xl px-3 py-2 text-xs font-bold text-moon focus:outline-none focus:border-lantern"></select>
+        <select id="review-folder-filter" onchange="startReview()" class="bg-panel border border-borderGlow rounded-2xl px-3 py-2 text-xs font-bold text-moon focus:outline-none focus:border-lantern"></select>
+        <select id="review-sticker-filter" onchange="startReview()" class="bg-panel border border-borderGlow rounded-2xl px-3 py-2 text-xs font-bold text-moon focus:outline-none focus:border-lantern">
+          <option value="ALL">Tous les stickers</option>
+          <option value="PINNED">Épinglées (toutes)</option>
+          <option value="⭐">⭐ Essentiel</option>
+          <option value="🔥">🔥 Difficile / Piège</option>
+          <option value="🧪">🧪 Formule clé</option>
+          <option value="💡">💡 Méthode</option>
+          <option value="🎯">🎯 Concours</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between text-xs font-bold text-soot">
+        <span id="review-counter">0 restante(s)</span>
+        <span>Raccourcis : Espace (retourner) • 1 à 4 (noter)</span>
+      </div>
+
+      <div id="review-empty" class="hidden relief-card rounded-3xl p-10 text-center space-y-2">
+        <div class="text-4xl">🌙</div>
+        <p class="font-serif text-xl font-bold text-moss">Tout est à jour ici !</p>
+        <p class="text-sm text-soot">Tu peux changer de dossier ou revenir plus tard.</p>
+      </div>
+
+      <div id="review-stage" class="space-y-4">
+        <div class="perspective cursor-pointer" onclick="flipCard()">
+          <div id="flashcard-inner" class="card-inner relative w-full min-h-[320px]">
+            <!-- Recto -->
+            <div class="card-face relief-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-lantern gap-2">
+                <span id="card-front-subject" class="truncate"></span>
+                <span id="card-front-sticker" class="text-sm"></span>
+              </div>
+              <div id="card-front-content" class="text-center text-lg leading-relaxed my-4 overflow-x-auto text-moon font-medium"></div>
+              <div id="card-front-img-wrap" class="flex justify-center"></div>
+              <div class="text-[11px] text-center text-soot font-semibold">Touche la carte pour voir la réponse</div>
+            </div>
+            <!-- Verso -->
+            <div class="card-face card-back relief-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between border-moss/50">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-moss gap-2">
+                <span id="card-back-subject" class="truncate"></span>
+                <button type="button" onclick="event.stopPropagation(); toggleExplanation()" class="px-2.5 py-1 rounded-full bg-spiritSoft text-spirit border border-spirit/30 text-[10px] font-bold">Voir explication / cours</button>
+              </div>
+              <div id="card-back-content" class="text-center text-lg leading-relaxed my-3 overflow-x-auto text-moon font-medium"></div>
+              <div id="card-course-link-wrap" class="flex justify-center"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panneau d'explication + lien direct vers le cours -->
+        <div id="review-explanation-box" class="hidden relief-card rounded-2xl p-4 space-y-2 border-spirit/35">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-spirit">Explication & Référence du cours</div>
+          <p id="review-explanation-text" class="text-xs text-moon leading-relaxed"></p>
+          <div id="review-explanation-source"></div>
+        </div>
+
+        <!-- Barre d'épinglage rapide (Stickers) -->
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+          <span class="text-[11px] font-bold text-soot">Épingler :</span>
+          <button onclick="setCardSticker('⭐')" class="relief-btn px-2.5 py-1 rounded-full text-sm">⭐</button>
+          <button onclick="setCardSticker('🔥')" class="relief-btn px-2.5 py-1 rounded-full text-sm">🔥</button>
+          <button onclick="setCardSticker('🧪')" class="relief-btn px-2.5 py-1 rounded-full text-sm">🧪</button>
+          <button onclick="setCardSticker('💡')" class="relief-btn px-2.5 py-1 rounded-full text-sm">💡</button>
+          <button onclick="setCardSticker('🎯')" class="relief-btn px-2.5 py-1 rounded-full text-sm">🎯</button>
+          <button onclick="setCardSticker(null)" class="relief-btn px-2.5 py-1 rounded-full text-[11px] font-bold text-soot">Retirer</button>
+        </div>
+
+        <div id="review-actions" class="grid grid-cols-4 gap-2.5">
+          <button onclick="rateCard(1)" class="py-3 rounded-2xl bg-emberSoft border border-ember/40 text-ember text-xs font-bold active:scale-95 transition">À revoir<br><span class="opacity-75 font-semibold">1j</span></button>
+          <button onclick="rateCard(2)" class="py-3 rounded-2xl bg-lanternSoft border border-lantern/40 text-lantern text-xs font-bold active:scale-95 transition">Difficile</button>
+          <button onclick="rateCard(3)" class="py-3 rounded-2xl bg-spiritSoft border border-spirit/40 text-spirit text-xs font-bold active:scale-95 transition">Bien</button>
+          <button onclick="rateCard(4)" class="py-3 rounded-2xl bg-mossSoft border border-moss/40 text-moss text-xs font-bold active:scale-95 transition">Facile</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE : CRÉER UNE CARTE -->
+    <section id="view-create" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="relief-card rounded-3xl p-5 space-y-4">
+        <h2 class="font-serif text-lg font-bold text-moon">Nouvelle flashcard</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-soot">Matière</label>
+            <select id="new-subject" onchange="populateFolderSelect('new-subject', 'new-folder')" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-sm text-moon"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-soot">Dossier (ex. Python, SQL...)</label>
+            <select id="new-folder" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-sm text-moon"></select>
+          </div>
+        </div>
+
+        <!-- Menu déroulant LaTeX discret -->
+        <div class="flex items-center gap-2">
+          <select id="latex-dropdown" class="flex-1 bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs font-semibold text-moon">
+            <option value="">Insérer un symbole / raccourci LaTeX...</option>
+            <optgroup label="Délimiteurs">
+              <option value="$...$">Formule en ligne ($...$)</option>
+              <option value="$$...$$">Formule centrée ($$...$$)</option>
+            </optgroup>
+            <optgroup label="Analyse & Maths">
+              <option value="\frac{a}{b}">Fraction (rac{a}{b})</option>
+              <option value="\int_{a}^{b} f(x)\,dx">Intégrale (\int)</option>
+              <option value="\sum_{k=0}^{n}">Somme (\sum)</option>
+              <option value="\lim_{x \to +\infty}">Limite (\lim)</option>
+              <option value="\sqrt{x}">Racine carrée (\sqrt)</option>
+              <option value="\frac{df}{dx}">Dérivée droite (df/dx)</option>
+              <option value="\frac{\partial f}{\partial t}">Dérivée partielle (∂f/∂t)</option>
+            </optgroup>
+            <optgroup label="Physique & Vecteurs">
+              <option value="\vec{E}">Vecteur (ec{E})</option>
+              <option value="\nabla \times \vec{E}">Rotationnel (
+abla 	imes)</option>
+              <option value="\nabla \cdot \vec{B}">Divergence (
+abla \cdot)</option>
+              <option value="\Delta">Delta majuscule (\Delta)</option>
+              <option value="\omega_0">Pulsation propre (\omega_0)</option>
+              <option value="\varepsilon_0">Permittivité (arepsilon_0)</option>
+              <option value="\mu_0">Perméabilité (\mu_0)</option>
+            </optgroup>
+            <optgroup label="Chimie">
+              <option value="\Delta_r H^\circ">Enthalpie standard (\Delta_r H^\circ)</option>
+              <option value="\Delta_r G^\circ">Enthalpie libre (\Delta_r G^\circ)</option>
+              <option value="\rightleftharpoons">Équilibre chimique (⇌)</option>
+              <option value="K^\circ">Constante d'équilibre (K^\circ)</option>
+              <option value="\mathrm{pH}">pH droit</option>
+            </optgroup>
+            <optgroup label="Comparaisons & Logique">
+              <option value="\leq">≤ (\leq)</option>
+              <option value="\geq">≥ (\geq)</option>
+              <option value="\neq">≠ (
+eq)</option>
+              <option value="\approx">≈ (pprox)</option>
+              <option value="\Rightarrow">⇒ (\Rightarrow)</option>
+              <option value="\Leftrightarrow">⇔ (\Leftrightarrow)</option>
+            </optgroup>
+          </select>
+          <button type="button" onclick="insertSelectedLatex()" class="relief-btn px-3.5 py-2 rounded-xl text-xs font-bold text-lantern shrink-0">Insérer</button>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-soot">Recto (question / énoncé)</label>
+          <textarea id="new-front" onfocus="lastFocusField=this" rows="2" placeholder="Ex: Énoncer la relation de Maxwell-Faraday" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-sm text-moon"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-soot">Verso (réponse / formule LaTeX)</label>
+          <textarea id="new-back" onfocus="lastFocusField=this" rows="2" placeholder="Ex: $$\nabla \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$$" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-sm text-moon"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-soot">Explication détaillée (optionnel)</label>
+            <textarea id="new-explanation" rows="2" placeholder="Astuce, démonstration ou contexte..." class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs text-moon"></textarea>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="text-xs font-bold text-soot">Sticker d'épinglage</label>
+              <select id="new-sticker" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-1.5 text-xs text-moon">
+                <option value="">Aucun</option>
+                <option value="⭐">⭐ Essentiel</option>
+                <option value="🔥">🔥 Difficile / Piège</option>
+                <option value="🧪">🧪 Formule clé</option>
+                <option value="💡">💡 Méthode</option>
+                <option value="🎯">🎯 Concours</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-soot">Lien / page du cours (optionnel)</label>
+              <input id="new-source-ref" type="text" placeholder="Ex: Cours SQL p.4 ou URL" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-1.5 text-xs text-moon" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-soot">Image jointe (fichier ou collage Ctrl+V)</label>
+          <input id="new-image" type="file" accept="image/*" class="mt-1 w-full text-xs text-soot file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-spirit file:text-night file:font-bold" />
+        </div>
+
+        <div id="new-preview" class="p-3.5 bg-night/70 border border-borderGlow rounded-2xl text-sm space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-soot">Aperçu LaTeX</div>
+          <div id="preview-front" class="text-moon"></div>
+          <hr class="border-borderGlow" />
+          <div id="preview-back" class="text-moon"></div>
+        </div>
+
+        <button onclick="saveNewCard()" class="w-full py-3 rounded-2xl bg-lantern hover:bg-[#f0b465] text-night text-sm font-extrabold shadow-md transition">
+          Enregistrer la flashcard
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <h3 class="font-serif text-base font-bold text-moon">Dernières cartes ajoutées</h3>
+        <div id="cards-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- VUE : COURS PDF & PHOTOS (SANS CLÉ API) -->
+    <section id="view-library" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="relief-card rounded-3xl p-5 space-y-3 border-spirit/30">
+        <h2 class="font-serif text-lg font-bold text-moon">Mes cours (PDF & Photos) — Sans clé API</h2>
+        <p class="text-xs text-soot leading-relaxed">
+          Dépose tes PDF et photos de cours directement ici : ils sont stockés localement sur ton appareil (IndexedDB) pour que tu puisses les ouvrir d'un clic depuis tes flashcards grâce au lien direct vers la page.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-soot">Matière</label>
+            <select id="doc-subject" class="mt-1 w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs text-moon"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-soot">Fichier (PDF ou Image)</label>
+            <input id="doc-file" type="file" accept="application/pdf,image/*" class="mt-1 w-full text-xs text-soot file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-moss file:text-night file:font-bold" />
+          </div>
+        </div>
+
+        <button onclick="uploadCourseDoc()" class="w-full py-2.5 rounded-2xl bg-moss hover:bg-[#8cb992] text-night text-sm font-extrabold transition">
+          Enregistrer ce cours dans l'application
+        </button>
+        <div id="doc-status" class="text-xs font-semibold text-moss"></div>
+
+        <div id="docs-list" class="space-y-2 pt-2"></div>
+      </div>
+
+      <!-- Import rapide JSON sans clé API -->
+      <div class="relief-card rounded-3xl p-5 space-y-3 border-lantern/30">
+        <h2 class="font-serif text-base font-bold text-moon">Importer des flashcards (JSON)</h2>
+        <p class="text-xs text-soot">
+          Colle un tableau JSON généré depuis ton cours (ex. <code class="bg-night px-1 rounded">{"front":"...","back":"...","explanation":"...","sourcePage":4}</code>).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="paste-subject" onchange="populateFolderSelect('paste-subject', 'paste-folder')" class="bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs text-moon"></select>
+          <select id="paste-folder" class="bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs text-moon"></select>
+        </div>
+        <textarea id="paste-json" rows="4" placeholder='[{"front": "Question", "back": "Réponse", "explanation": "Pourquoi...", "sourceRef": "p.4"}]' class="w-full bg-night border border-borderGlow rounded-xl px-3 py-2 text-xs font-mono text-moon"></textarea>
+        <button onclick="importPastedJSON()" class="w-full py-2.5 rounded-2xl bg-lantern hover:bg-[#f0b465] text-night text-sm font-extrabold transition">
+          Ajouter au dossier choisi
+        </button>
+        <div id="paste-status" class="text-xs font-semibold text-lantern"></div>
+      </div>
+    </section>
+
+    <!-- VUE : SYNC -->
+    <section id="view-sync" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="relief-card rounded-3xl p-5 space-y-3">
+        <h2 class="font-serif text-lg font-bold text-moon">Sauvegarde & Transfert</h2>
+        <p class="text-xs text-soot leading-relaxed">
+          Toutes tes matières, dossiers, cartes et stickers sont sauvegardés localement. Exporte le JSON pour les transférer entre ton iPhone, iPad et ordinateur.
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="exportData()" class="relief-btn py-3 rounded-2xl text-moon text-sm font-bold">Exporter JSON</button>
+          <label class="py-3 rounded-2xl bg-moss text-night text-sm font-extrabold text-center cursor-pointer">
+            Importer JSON
+            <input type="file" accept="application/json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barre de navigation mobile en bas -->
+  <nav class="bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#121922]/95 backdrop-blur-md border-t border-borderGlow grid grid-cols-5 text-[10px] font-bold">
+    <button onclick="showView('dashboard')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-lantern" data-view="dashboard">
+      <span class="text-base">🏮</span><span>Paquets</span>
+    </button>
+    <button onclick="showView('review')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-soot" data-view="review">
+      <span class="text-base">🌙</span><span>Réviser</span>
+    </button>
+    <button onclick="showView('create')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-soot" data-view="create">
+      <span class="text-base">✏️</span><span>Créer</span>
+    </button>
+    <button onclick="showView('library')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-soot" data-view="library">
+      <span class="text-base">📚</span><span>Cours</span>
+    </button>
+    <button onclick="showView('sync')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-soot" data-view="sync">
+      <span class="text-base">☁️</span><span>Sync</span>
+    </button>
+  </nav>
+
+  <script>
+    const DATA_KEY = 'prepacards_pc_v2';
+
+    const defaultState = {
+      subjects: {
+        'Physique':       { icon: '⚡', color: 'text-spirit',   bar: 'bg-spirit',   folders: ['Électromagnétisme', 'Mécanique'] },
+        'Chimie':         { icon: '🧪', color: 'text-moss',     bar: 'bg-moss',     folders: ['Thermochimie', 'Organique'] },
+        'Maths':          { icon: '📐', color: 'text-ember',    bar: 'bg-ember',    folders: ['Analyse', 'Algèbre'] },
+        'Informatique':   { icon: '💻', color: 'text-lantern',  bar: 'bg-lantern',  folders: ['Python', 'SQL'] },
+        'Français-Philo': { icon: '📖', color: 'text-spirit',   bar: 'bg-spirit',   folders: ['Dissertations'] },
+        'Anglais':        { icon: '🌍', color: 'text-moss',     bar: 'bg-moss',     folders: ['Vocabulaire'] },
+        'TIPE':           { icon: '🧱', color: 'text-lantern',  bar: 'bg-lantern',  folders: ['Béton cellulaire'] },
+      },
+      cards: [
+        {
+          id: crypto.randomUUID(),
+          subject: 'Physique',
+          folder: 'Électromagnétisme',
+          front: 'Donner la relation de Maxwell-Faraday :',
+          back: '$$\\nabla \\times \\vec{E} = -\\frac{\\partial \\vec{B}}{\\partial t}$$',
+          explanation: 'Elle relie la variation temporelle du champ magnétique à la rotation du champ électrique (loi de l’induction).',
+          sticker: '🧪',
+          sourceRef: '',
+          docId: null,
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        },
+        {
+          id: crypto.randomUUID(),
+          subject: 'Informatique',
+          folder: 'SQL',
+          front: 'Quel est l’ordre obligatoire des clauses dans une requête SQL ?',
+          back: 'SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT ... OFFSET ...',
+          explanation: 'Seuls SELECT et FROM sont indispensables. WHERE filtre les lignes, HAVING filtre les groupes.',
+          sticker: '⭐',
+          sourceRef: 'p.3',
+          docId: null,
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(DATA_KEY) || 'null') || defaultState;
+    let selectedSubject = null;
+    let reviewQueue = [];
+    let currentCard = null;
+    let isFlipped = false;
+    let lastFocusField = null;
+    let pastedImageData = null;
+
+    function saveState() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      renderDashboard();
+    }
+
+    function getSubjects() { return Object.keys(state.subjects); }
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function populateSubjectSelect(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const cur = el.value;
+      const extra = id === 'review-subject-filter' ? '<option value="ALL">Toutes les matières</option>' : '';
+      el.innerHTML = extra + getSubjects().map(s => `<option value="${s}">${state.subjects[s].icon} ${s}</option>`).join('');
+      if (cur && (cur === 'ALL' || state.subjects[cur])) el.value = cur;
+    }
+
+    function populateFolderSelect(subjectSelectId, folderSelectId, includeAll = false) {
+      const sub = document.getElementById(subjectSelectId).value;
+      const el = document.getElementById(folderSelectId);
+      if (!el) return;
+      const folders = (sub && sub !== 'ALL' && state.subjects[sub]) ? state.subjects[sub].folders : [];
+      const prefix = includeAll ? '<option value="ALL">Tous les dossiers</option>' : '';
+      el.innerHTML = prefix + folders.map(f => `<option value="${f}">📁 ${f}</option>`).join('') +
+        (folders.length === 0 && !includeAll ? '<option value="Général">📁 Général</option>' : '');
+    }
+
+    function refreshAllSelects() {
+      ['new-subject', 'paste-subject', 'doc-subject', 'review-subject-filter'].forEach(populateSubjectSelect);
+      populateFolderSelect('new-subject', 'new-folder');
+      populateFolderSelect('paste-subject', 'paste-folder');
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+    }
+
+    function showView(name) {
+      ['dashboard', 'review', 'create', 'library', 'sync'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('text-lantern', active);
+        btn.classList.toggle('text-soot', !active);
+      });
+      document.querySelectorAll('.dnav-btn').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('bg-lantern', active);
+        btn.classList.toggle('text-night', active);
+        btn.classList.toggle('text-soot', !active);
+      });
+      refreshAllSelects();
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'review') startReview();
+      if (name === 'create') renderCardsList();
+      if (name === 'library') renderDocsList();
+    }
+
+    function renderDashboard() {
+      const now = Date.now();
+      const dueCount = state.cards.filter(c => c.dueAt <= now).length;
+      const pinnedCount = state.cards.filter(c => c.sticker).length;
+      document.getElementById('stat-total').textContent = state.cards.length;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-pinned').textContent = pinnedCount;
+      document.getElementById('due-badge').textContent = `${dueCount} à revoir`;
+
+      const grid = document.getElementById('subjects-grid');
+      grid.innerHTML = getSubjects().map(sub => {
+        const meta = state.subjects[sub];
+        const subCards = state.cards.filter(c => c.subject === sub);
+        const subDue = subCards.filter(c => c.dueAt <= now).length;
+        return `
+          <div class="relief-card relief-hover rounded-3xl p-4 flex flex-col justify-between gap-3 cursor-pointer" onclick="openSubjectPanel('${sub.replace(/'/g, "\\'")}')">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-11 h-11 rounded-2xl bg-night/60 border border-borderGlow flex items-center justify-center text-xl">${meta.icon}</div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${subDue > 0 ? 'bg-lanternSoft text-lantern' : 'bg-mossSoft text-moss'}">
+                ${subDue > 0 ? subDue + ' à revoir' : 'À jour'}
+              </span>
+            </div>
+            <div>
+              <div class="font-serif font-bold text-base text-moon">${sub}</div>
+              <div class="text-xs text-soot font-semibold">${subCards.length} carte(s) • ${meta.folders.length} dossier(s)</div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${meta.folders.slice(0, 3).map(f => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-night/70 border border-borderGlow text-soot">📁 ${f}</span>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (selectedSubject && state.subjects[selectedSubject]) renderFoldersPanel();
+    }
+
+    function openSubjectPanel(sub) {
+      selectedSubject = sub;
+      renderFoldersPanel();
+      document.getElementById('subject-folders-panel').classList.remove('hidden');
+      document.getElementById('subject-folders-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeSubjectPanel() {
+      selectedSubject = null;
+      document.getElementById('subject-folders-panel').classList.add('hidden');
+    }
+
+    function renderFoldersPanel() {
+      if (!selectedSubject || !state.subjects[selectedSubject]) return;
+      const meta = state.subjects[selectedSubject];
+      const now = Date.now();
+      document.getElementById('selected-subject-title').textContent = `${meta.icon} ${selectedSubject}`;
+      const grid = document.getElementById('folders-grid');
+      grid.innerHTML = meta.folders.map(folder => {
+        const fCards = state.cards.filter(c => c.subject === selectedSubject && (c.folder || c.chapter) === folder);
+        const fDue = fCards.filter(c => c.dueAt <= now).length;
+        return `
+          <div class="bg-night/60 border border-borderGlow rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-moon truncate">📁 ${folder}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${fDue > 0 ? 'bg-lanternSoft text-lantern' : 'bg-mossSoft text-moss'}">${fDue} dues</span>
+            </div>
+            <div class="text-[11px] text-soot">${fCards.length} flashcard(s)</div>
+            <button onclick="openSubjectReview('${selectedSubject.replace(/'/g, "\\'")}', '${folder.replace(/'/g, "\\'")}')" class="relief-btn w-full py-1.5 rounded-xl text-xs font-bold text-moon">
+              Réviser ce dossier
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function openAddSubjectModal() {
+      const name = prompt('Nom de la nouvelle matière (ex: Sciences de l’Ingénieur) :');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (state.subjects[clean]) return alert('Cette matière existe déjà.');
+      const icon = prompt('Choisis un emoji/icône pour cette matière :', '📚') || '📚';
+      state.subjects[clean] = { icon, color: 'text-spirit', bar: 'bg-spirit', folders: ['Général'] };
+      saveState();
+      refreshAllSelects();
+    }
+
+    function openAddFolderModal(preselectedSubject) {
+      const sub = preselectedSubject || prompt(`Dans quelle matière créer le dossier ?\n(${getSubjects().join(', ')})`, getSubjects()[0]);
+      if (!sub || !state.subjects[sub]) return alert('Matière introuvable.');
+      const folder = prompt(`Nom du nouveau dossier dans ${sub} (ex: Python, SQL, Optique...) :`);
+      if (!folder || !folder.trim()) return;
+      const clean = folder.trim();
+      if (!state.subjects[sub].folders.includes(clean)) {
+        state.subjects[sub].folders.push(clean);
+        saveState();
+        refreshAllSelects();
+        openSubjectPanel(sub);
+      }
+    }
+
+    function openSubjectReview(sub, folder) {
+      populateSubjectSelect('review-subject-filter');
+      document.getElementById('review-subject-filter').value = sub;
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      document.getElementById('review-folder-filter').value = folder || 'ALL';
+      showView('review');
+    }
+
+    function onReviewSubjectChange() {
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      startReview();
+    }
+
+    function startReview() {
+      const sub = document.getElementById('review-subject-filter').value;
+      const folder = document.getElementById('review-folder-filter').value;
+      const sticker = document.getElementById('review-sticker-filter').value;
+      const now = Date.now();
+
+      reviewQueue = state.cards.filter(c => {
+        if (sub !== 'ALL' && c.subject !== sub) return false;
+        if (folder !== 'ALL' && (c.folder || c.chapter) !== folder) return false;
+        if (sticker === 'PINNED' && !c.sticker) return false;
+        if (sticker !== 'ALL' && sticker !== 'PINNED' && c.sticker !== sticker) return false;
+        return c.dueAt <= now || sticker !== 'ALL';
+      });
+      loadNextCard();
+    }
+
+    function loadNextCard() {
+      const empty = document.getElementById('review-empty');
+      const stage = document.getElementById('review-stage');
+      document.getElementById('review-explanation-box').classList.add('hidden');
+      document.getElementById('review-counter').textContent = `${reviewQueue.length} restante(s)`;
+
+      if (reviewQueue.length === 0) {
+        empty.classList.remove('hidden');
+        stage.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      stage.classList.remove('hidden');
+
+      currentCard = reviewQueue[0];
+      isFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+      const label = `${currentCard.subject} • ${currentCard.folder || currentCard.chapter || 'Général'}`;
+      document.getElementById('card-front-subject').textContent = label;
+      document.getElementById('card-back-subject').textContent = label;
+      document.getElementById('card-front-sticker').textContent = currentCard.sticker || '';
+
+      const frontEl = document.getElementById('card-front-content');
+      const backEl = document.getElementById('card-back-content');
+      frontEl.textContent = currentCard.front;
+      backEl.textContent = currentCard.back;
+      renderMath(frontEl);
+      renderMath(backEl);
+
+      document.getElementById('card-front-img-wrap').innerHTML = currentCard.image ? `<img src="${currentCard.image}" class="max-h-36 rounded-2xl border border-borderGlow" />` : '';
+
+      const linkWrap = document.getElementById('card-course-link-wrap');
+      if (currentCard.sourceRef) {
+        const isUrl = currentCard.sourceRef.startsWith('http');
+        linkWrap.innerHTML = isUrl
+          ? `<a href="${currentCard.sourceRef}" target="_blank" onclick="event.stopPropagation()" class="text-xs font-bold text-spirit underline">Ouvrir le lien du cours</a>`
+          : `<span class="text-xs font-bold text-lantern bg-lanternSoft px-2.5 py-1 rounded-full">Réf. cours : ${currentCard.sourceRef}</span>`;
+      } else {
+        linkWrap.innerHTML = '';
+      }
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('flipped', isFlipped);
+    }
+
+    function toggleExplanation() {
+      if (!currentCard) return;
+      const box = document.getElementById('review-explanation-box');
+      box.classList.toggle('hidden');
+      document.getElementById('review-explanation-text').textContent = currentCard.explanation || 'Aucune explication ajoutée pour cette carte.';
+      const srcEl = document.getElementById('review-explanation-source');
+      if (currentCard.docId) {
+        srcEl.innerHTML = `<button onclick="openStoredDoc(${currentCard.docId})" class="mt-1 text-xs font-bold text-spirit underline">Ouvrir le fichier de cours lié</button>`;
+      } else if (currentCard.sourceRef) {
+        srcEl.innerHTML = `<span class="text-xs text-lantern font-semibold">Source : ${currentCard.sourceRef}</span>`;
+      } else {
+        srcEl.innerHTML = '';
+      }
+    }
+
+    function setCardSticker(sticker) {
+      if (!currentCard) return;
+      currentCard.sticker = sticker;
+      document.getElementById('card-front-sticker').textContent = sticker || '';
+      saveState();
+    }
+
+    function rateCard(quality) {
+      if (!currentCard) return;
+      if (quality === 1) { currentCard.reps = 0; currentCard.interval = 1; }
+      else {
+        currentCard.reps = (currentCard.reps || 0) + 1;
+        if (currentCard.reps === 1) currentCard.interval = 1;
+        else if (currentCard.reps === 2) currentCard.interval = 3;
+        else currentCard.interval = Math.round(currentCard.interval * (currentCard.ease || 2.5));
+      }
+      currentCard.ease = Math.max(1.3, (currentCard.ease || 2.5) + (0.1 - (4 - quality) * 0.08));
+      currentCard.dueAt = Date.now() + currentCard.interval * 86400000;
+      saveState();
+      reviewQueue.shift();
+      loadNextCard();
+    }
+
+    function insertSelectedLatex() {
+      const dd = document.getElementById('latex-dropdown');
+      const snippet = dd.value;
+      if (!snippet) return;
+      const target = lastFocusField || document.getElementById('new-back');
+      const start = target.selectionStart || target.value.length;
+      const end = target.selectionEnd || target.value.length;
+      target.value = target.value.slice(0, start) + snippet + target.value.slice(end);
+      target.focus();
+      dd.value = '';
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const f = document.getElementById('preview-front');
+      const b = document.getElementById('preview-back');
+      f.textContent = document.getElementById('new-front').value || 'Aperçu du recto...';
+      b.textContent = document.getElementById('new-back').value || 'Aperçu du verso...';
+      renderMath(f);
+      renderMath(b);
+    }
+
+    document.getElementById('new-front').addEventListener('input', updateLivePreview);
+    document.getElementById('new-back').addEventListener('input', updateLivePreview);
+
+    document.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item && !document.getElementById('view-create').classList.contains('hidden')) {
+        const reader = new FileReader();
+        reader.onload = () => { pastedImageData = reader.result; };
+        reader.readAsDataURL(item.getAsFile());
+      }
+    });
+
+    function saveNewCard() {
+      const subject = document.getElementById('new-subject').value;
+      const folder = document.getElementById('new-folder').value;
+      const front = document.getElementById('new-front').value.trim();
+      const back = document.getElementById('new-back').value.trim();
+      const explanation = document.getElementById('new-explanation').value.trim();
+      const sticker = document.getElementById('new-sticker').value || null;
+      const sourceRef = document.getElementById('new-source-ref').value.trim();
+      if (!front || !back) return alert('Remplis au moins le recto et le verso.');
+
+      const fileInput = document.getElementById('new-image');
+      const finish = (image) => {
+        state.cards.unshift({
+          id: crypto.randomUUID(),
+          subject, folder, front, back, explanation, sticker, sourceRef, docId: null, image,
+          interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+        });
+        saveState();
+        document.getElementById('new-front').value = '';
+        document.getElementById('new-back').value = '';
+        document.getElementById('new-explanation').value = '';
+        document.getElementById('new-source-ref').value = '';
+        fileInput.value = '';
+        pastedImageData = null;
+        updateLivePreview();
+        renderCardsList();
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => finish(reader.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finish(pastedImageData);
+      }
+    }
+
+    function renderCardsList() {
+      const list = document.getElementById('cards-list');
+      list.innerHTML = state.cards.slice(0, 30).map(c => `
+        <div class="relief-card rounded-2xl p-3 flex justify-between items-start gap-2">
+          <div class="text-xs space-y-1 overflow-hidden">
+            <div class="text-lantern font-bold">${c.sticker ? c.sticker + ' ' : ''}${c.subject} • ${c.folder || c.chapter || 'Général'}</div>
+            <div class="text-moon truncate">${c.front}</div>
+          </div>
+          <button onclick="deleteCard('${c.id}')" class="text-ember text-xs font-bold px-2 py-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteCard(id) {
+      state.cards = state.cards.filter(c => c.id !== id);
+      saveState();
+      renderCardsList();
+    }
+
+    // Stockage local des PDF & Photos via IndexedDB (aucune clé API requise)
+    let docsDB = null;
+    const req = indexedDB.open('PrepaCardsDocsDB', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('docs')) {
+        db.createObjectStore('docs', { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = (e) => { docsDB = e.target.result; renderDocsList(); };
+
+    function uploadCourseDoc() {
+      const file = document.getElementById('doc-file').files[0];
+      const subject = document.getElementById('doc-subject').value;
+      const status = document.getElementById('doc-status');
+      if (!file) return alert('Choisis d’abord un PDF ou une photo.');
+      if (!docsDB) return alert('Base locale en cours de chargement, réessaie.');
+      const tx = docsDB.transaction('docs', 'readwrite');
+      tx.objectStore('docs').add({ name: file.name, type: file.type, subject, blob: file, createdAt: Date.now() });
+      tx.oncomplete = () => {
+        document.getElementById('doc-file').value = '';
+        status.textContent = `"${file.name}" enregistré !`;
+        renderDocsList();
+      };
+    }
+
+    function renderDocsList() {
+      const el = document.getElementById('docs-list');
+      if (!el || !docsDB) return;
+      const tx = docsDB.transaction('docs', 'readonly');
+      tx.objectStore('docs').getAll().onsuccess = (e) => {
+        const docs = e.target.result || [];
+        el.innerHTML = docs.length === 0
+          ? '<p class="text-xs text-soot">Aucun document enregistré pour l’instant.</p>'
+          : docs.map(d => `
+            <div class="bg-night/70 border border-borderGlow rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div class="overflow-hidden">
+                <div class="text-xs font-bold text-moon truncate">${d.name}</div>
+                <div class="text-[10px] text-soot">${d.subject}</div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="openStoredDoc(${d.id})" class="relief-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-spirit">Ouvrir</button>
+                <button onclick="deleteStoredDoc(${d.id})" class="text-ember text-xs font-bold px-1.5">✕</button>
+              </div>
+            </div>`).join('');
+      };
+    }
+
+    function openStoredDoc(id) {
+      if (!docsDB) return;
+      const tx = docsDB.transaction('docs', 'readonly');
+      tx.objectStore('docs').get(id).onsuccess = (e) => {
+        const doc = e.target.result;
+        if (!doc) return alert('Document introuvable.');
+        const url = URL.createObjectURL(doc.blob);
+        window.open(url, '_blank');
+      };
+    }
+
+    function deleteStoredDoc(id) {
+      if (!docsDB) return;
+      const tx = docsDB.transaction('docs', 'readwrite');
+      tx.objectStore('docs').delete(id);
+      tx.oncomplete = renderDocsList;
+    }
+
+    function importPastedJSON() {
+      const subject = document.getElementById('paste-subject').value;
+      const folder = document.getElementById('paste-folder').value;
+      const raw = document.getElementById('paste-json').value.trim();
+      const status = document.getElementById('paste-status');
+      if (!raw) return alert('Colle d’abord le JSON.');
+      try {
+        const arr = JSON.parse(raw.replace(/```json|```/g, '').trim());
+        if (!Array.isArray(arr)) throw new Error('Le JSON doit être un tableau [...]');
+        arr.forEach(item => {
+          const targetSub = item.subject || subject;
+          const targetFolder = item.folder || item.chapter || folder;
+          if (!state.subjects[targetSub]) {
+            state.subjects[targetSub] = { icon: '📚', color: 'text-spirit', bar: 'bg-spirit', folders: [targetFolder] };
+          } else if (!state.subjects[targetSub].folders.includes(targetFolder)) {
+            state.subjects[targetSub].folders.push(targetFolder);
+          }
+          state.cards.unshift({
+            id: crypto.randomUUID(),
+            subject: targetSub,
+            folder: targetFolder,
+            front: item.front || '',
+            back: item.back || '',
+            explanation: item.explanation || '',
+            sticker: item.sticker || null,
+            sourceRef: item.sourceRef || (item.sourcePage ? `p.${item.sourcePage}` : ''),
+            docId: null, image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now()
+          });
+        });
+        saveState();
+        refreshAllSelects();
+        document.getElementById('paste-json').value = '';
+        status.textContent = `${arr.length} flashcard(s) ajoutée(s) !`;
+      } catch {
+        status.textContent = 'Erreur de format JSON.';
+      }
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'prepacards-pc-backup.json';
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const imported = JSON.parse(r.result);
+          if (Array.isArray(imported)) {
+            imported.forEach(c => {
+              const s = c.subject || 'Informatique';
+              const f = c.folder || c.chapter || 'Général';
+              if (!state.subjects[s]) state.subjects[s] = { icon: '📚', color: 'text-spirit', bar: 'bg-spirit', folders: [f] };
+              else if (!state.subjects[s].folders.includes(f)) state.subjects[s].folders.push(f);
+              state.cards.unshift({ ...c, folder: f });
+            });
+          } else if (imported.subjects && imported.cards) {
+            state = imported;
+          }
+          saveState();
+          refreshAllSelects();
+          alert('Import réussi !');
+        } catch {
+          alert('Fichier JSON invalide.');
+        }
+      };
+      r.readAsText(file);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-review').classList.contains('hidden')) return;
+      if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+      if (['1','2','3','4'].includes(e.key)) rateCard(Number(e.key));
+    });
+
+    refreshAllSelects();
+    showView('dashboard');
+    updateLivePreview();
+  </script>
+</body>
+</html>
